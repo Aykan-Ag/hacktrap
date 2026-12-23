@@ -90,6 +90,8 @@ aws cloudformation deploy --stack-name hacktrap --template-file infra/aws.yaml \
 aws cloudformation describe-stacks --stack-name hacktrap --query 'Stacks[0].Outputs' --output table
 ```
 
+The server costs about $12.50 a month before tax (prices of December 2026). On `LastDay` (default 2027-01-23) it makes a last backup and deletes itself. With `Mail=you@example.com` AWS also writes to you when a month costs more than $14. To remove everything earlier: `aws cloudformation delete-stack --stack-name hacktrap` (the private backup stays until you delete it).
+
 Then put `DataUrl` into `data-source` in `site/index.html`. Check your provider's rules before you run a honeypot.
 
 ## Use of AI

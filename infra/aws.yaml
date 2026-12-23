@@ -12,9 +12,21 @@ Parameters:
     Type: String
     Default: t3.micro
     AllowedValues: [t3.micro, t3.small]
+  LastDay:
+    Type: String
+    Default: "2027-01-23"
+    Description: On this day (12:00 UTC) the server makes a last backup and deletes itself, so it cannot cost money forever.
+    AllowedPattern: "20[0-9]{2}-[01][0-9]-[0-3][0-9]"
+  Mail:
+    Type: String
+    Default: ""
+    Description: Optional. AWS writes to this address when a month costs more than 14 dollars.
   Image:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
     Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+
+Conditions:
+  HasMail: !Not [!Equals [!Ref Mail, ""]]
 
 Resources:
   # --- a network of its own, with nothing else in it
@@ -109,6 +121,7 @@ Resources:
     Properties:
       ImageId: !Ref Image
       InstanceType: !Ref Size
+      InstanceInitiatedShutdownBehavior: terminate     # switched off = deleted, with its disk
       SubnetId: !Ref Subnet
       SecurityGroupIds: [!Ref Firewall]
       IamInstanceProfile: !Ref Profile
@@ -127,7 +140,16 @@ Resources:
           apt-get -o DPkg::Lock::Timeout=300 update -q
           apt-get -o DPkg::Lock::Timeout=300 install -yq git
           git clone --depth 1 "${Repo}" /opt/hacktrap-src
-          RESULTS_BUCKET="${Results}" BACKUP_BUCKET="${Backup}" REGION="${AWS::Region}" /opt/hacktrap-src/server/setup.sh
+          RESULTS_BUCKET="${Results}" BACKUP_BUCKET="${Backup}" REGION="${AWS::Region}" LAST_DAY="${LastDay}" /opt/hacktrap-src/server/setup.sh
+
+  Alarm:
+    Type: AWS::Budgets::Budget
+    Condition: HasMail
+    Properties:
+      Budget: {BudgetType: COST, TimeUnit: MONTHLY, BudgetLimit: {Amount: 14, Unit: USD}}
+      NotificationsWithSubscribers:
+        - Notification: {NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 100}
+          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref Mail}]
 
 Outputs:
   ServerId: {Value: !Ref Server}

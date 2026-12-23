@@ -18,4 +18,9 @@ for user in cowrie aitrap; do
 done
 echo "Space"
 check "Less than 80 % of the disk is used"    "[ \$(df --output=pcent / | tail -1 | tr -dc 0-9) -lt 80 ]"
+if [ -f /etc/systemd/system/hacktrap-stop.timer ]; then
+  echo "Costs"
+  check "The server switches itself off: $(systemctl show -p NextElapseUSecRealtime --value hacktrap-stop.timer)" \
+    "systemctl show -p NextElapseUSecRealtime --value hacktrap-stop.timer | grep 20"
+fi
 exit $bad

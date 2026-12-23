@@ -2,6 +2,7 @@
 # Sets up both traps on a fresh Ubuntu 24.04 server. Safe to run again.
 # infra/aws.yaml runs it on the first start. By hand: sudo ./server/setup.sh
 # RESULTS_BUCKET, BACKUP_BUCKET, REGION: where to publish. IGNORE_IPS: my own addresses, not counted.
+# LAST_DAY (like 2027-01-23): the server backs up and switches itself off on that day.
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Please run with sudo."; exit 1; }
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
@@ -128,6 +129,32 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 UNIT
+if [ -n "${LAST_DAY:-}" ]; then
+  cat > /usr/local/sbin/hacktrap-stop <<'STOP'
+#!/bin/sh
+# Last results, last backup (six tries), then off. On AWS "off" deletes the server, so it stops costing money.
+systemctl start hackmap.service
+for _ in 1 2 3 4 5 6; do systemctl start hackmap-backup.service && break; sleep 600; done
+systemctl poweroff
+STOP
+  chmod 700 /usr/local/sbin/hacktrap-stop
+  cat > /etc/systemd/system/hacktrap-stop.service <<'UNIT'
+[Unit]
+Description=HackTrap last backup, then switch off
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hacktrap-stop
+UNIT
+  cat > /etc/systemd/system/hacktrap-stop.timer <<UNIT
+[Unit]
+Description=HackTrap last day
+[Timer]
+OnCalendar=$LAST_DAY 12:00:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+fi
 cat > /etc/cron.hourly/hacktrap-cleanup <<'CRON'
 #!/bin/sh
 # Files from attackers are deleted unopened. Their fingerprint stays in the log.
@@ -158,5 +185,6 @@ echo "== 6/6 Start"
 systemctl daemon-reload
 systemctl enable -q cowrie ai-trap hackmap.timer hackmap-backup.timer
 systemctl restart cowrie ai-trap hackmap.timer hackmap-backup.timer
+[ -z "${LAST_DAY:-}" ] || systemctl enable -q --now hacktrap-stop.timer
 sleep 15
 "$SRC/server/check.sh"

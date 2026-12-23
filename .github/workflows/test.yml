@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sudo apt-get update -q && sudo apt-get install -yq sshpass
-      - run: sudo SKIP_GEO=1 ./server/setup.sh
+      - run: sudo SKIP_GEO=1 LAST_DAY="$(date -d '+30 days' +%F)" ./server/setup.sh
       - run: sudo SKIP_GEO=1 ./server/setup.sh   # a second run must work too
       - run: sudo ./tests/end_to_end.sh
       - if: failure()
