@@ -2,9 +2,9 @@
 
 Two decoys on the internet, one fake Linux server and one fake AI server, and a live map of the people and bots that attack them.
 
-> **Status: in development.** The traps are not online yet. Results will be added here after the run, with the real number of days.
+> **Status: collecting.** Both traps have been online since 23 December 2026. Results will be added here after the run, with the real number of days.
 
-**Website:** https://aykan-ag.github.io/hacktrap/
+**Website with live data:** https://aykan-ag.github.io/hacktrap/
 
 ![Website with simulated test data](docs/website-test-data.jpg)
 
@@ -77,7 +77,7 @@ python -m unittest discover tests
 python -m http.server 8765 --bind 127.0.0.1 --directory site
 ```
 
-Then open http://localhost:8765. The page shows a banner because the data is simulated.
+Set `data-source` in `site/index.html` to `data.json`, then open http://localhost:8765. The page shows a banner because the data is simulated.
 
 ## Put it online
 
