@@ -58,8 +58,8 @@ Requires=nftables.service
 User=cowrie
 Group=hackmap
 WorkingDirectory=/var/lib/cowrie
-Environment=HOME=/var/lib/cowrie
-ExecStart=/opt/cowrie/venv/bin/cowrie start -n
+Environment=HOME=/var/lib/cowrie COWRIE_STDOUT=yes PATH=/opt/cowrie/venv/bin:/usr/bin:/bin
+ExecStart=/opt/cowrie/venv/bin/cowrie start
 Restart=always
 RestartSec=10
 MemoryMax=450M
