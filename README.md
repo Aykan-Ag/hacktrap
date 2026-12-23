@@ -4,6 +4,8 @@ Two decoys on the internet, one fake Linux server and one fake AI server, and a 
 
 > **Status: in development.** The traps are not online yet. Results will be added here after the run, with the real number of days.
 
+**Website:** https://aykan-ag.github.io/hacktrap/
+
 ![Website with simulated test data](docs/website-test-data.jpg)
 
 *The picture shows simulated test data, not real attacks.*
@@ -76,6 +78,19 @@ python -m http.server 8765 --bind 127.0.0.1 --directory site
 ```
 
 Then open http://localhost:8765. The page shows a banner because the data is simulated.
+
+## Put it online
+
+In the AWS CloudShell (Ubuntu server, about 10 minutes):
+
+```
+git clone https://github.com/Aykan-Ag/hacktrap.git && cd hacktrap
+aws cloudformation deploy --stack-name hacktrap --template-file infra/aws.yaml \
+  --capabilities CAPABILITY_IAM --parameter-overrides Repo=https://github.com/Aykan-Ag/hacktrap.git
+aws cloudformation describe-stacks --stack-name hacktrap --query 'Stacks[0].Outputs' --output table
+```
+
+Then put `DataUrl` into `data-source` in `site/index.html`. Check your provider's rules before you run a honeypot.
 
 ## Use of AI
 
