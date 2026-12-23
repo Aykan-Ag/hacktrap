@@ -1,0 +1,83 @@
+/* Layout and charts only. Everything else comes from the Carbon Design System.
+   Spacing: Carbon steps (4, 8, 16, 24, 32, 48). Type: Carbon productive styles.
+   Chart colors: Carbon data palette in its fixed order, 1 = Purple 70, 2 = Cyan 50. */
+:root { --ssh: #6929c4; --ai: #1192e8; --both: #6f6f6f; --land: #e0e0e0; }
+html { scroll-padding-top: 4rem; }
+body { margin: 0; padding: 0; background: var(--cds-background); color: var(--cds-text-primary); font-family: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; }
+[hidden] { display: none !important; }
+
+.lead { background: var(--cds-background); color: var(--cds-text-primary); padding: 8rem 0 3rem; }
+.lead h1 { font-size: 3.375rem; line-height: 1.19; font-weight: 300; }
+.lead p { font-size: 1.25rem; line-height: 1.4; margin-block-start: 1rem; max-width: 40rem; color: var(--cds-text-secondary); }
+
+main { row-gap: 2rem; padding-block: 2rem 6rem; }
+main .cds--tile, main .cds--data-table-container { min-width: 0; padding: 1rem; }
+main .cds--data-table-container { background: var(--cds-layer-01); padding: 0; align-self: start; }
+main .cds--data-table-header { padding: 1rem 1rem 1.5rem; }
+main h2 { font-size: 1.25rem; line-height: 1.4; font-weight: 400; }
+.note { font-size: .875rem; line-height: 1.29; letter-spacing: .16px; color: var(--cds-text-secondary); }
+
+.notices .cds--inline-notification { max-inline-size: none; margin: 0 0 1rem; }
+.notices .cds--content-switcher { max-width: 30rem; }
+
+.numbers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; }
+.numbers h2 { font-size: .875rem; line-height: 1.29; letter-spacing: .16px; }
+.numbers p { font-size: 2.625rem; line-height: 1.2; font-weight: 300; margin-block-start: 1.5rem; }
+
+.tile-head { display: flex; justify-content: space-between; align-items: start; }
+#map { display: block; width: 100%; margin-block: .5rem; }
+.land { fill: var(--land); stroke: #fff; stroke-width: .6; }
+.spot { fill: var(--c); fill-opacity: .6; stroke: #fff; stroke-width: 1; }
+.arc { fill: none; stroke: var(--c); stroke-width: 1.5; }
+.spot.all { --c: var(--both); } .spot.ssh, .arc.ssh { --c: var(--ssh); } .spot.ai, .arc.ai { --c: var(--ai); }
+.home { fill: #161616; stroke: #fff; stroke-width: 2; }
+.home-label { fill: #161616; font-size: 12px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; font-size: .75rem; line-height: 1.34; letter-spacing: .32px; color: var(--cds-text-secondary); }
+.legend i { display: inline-block; width: 13px; height: 13px; margin-inline-end: .5rem; vertical-align: -2px; background: var(--both); }
+.legend i.ssh { background: var(--ssh); } .legend i.ai { background: var(--ai); }
+.legend small { font-size: inherit; margin-inline-start: auto; }
+#daily { display: block; width: 100%; margin-block: 1rem .5rem; }
+#daily text { fill: var(--cds-text-secondary); font-size: 12px; letter-spacing: .32px; }
+#daily .grid { stroke: #e0e0e0; } #daily .axis { stroke: #8d8d8d; }
+#daily .ssh { fill: var(--ssh); } #daily .ai { fill: var(--ai); }
+#daily .hit { fill: transparent; } #daily .hit:hover, #daily .hit:focus { fill: #1616160d; outline: none; }
+summary { cursor: pointer; font-size: .875rem; padding-block: .75rem; color: var(--cds-link-primary); }
+
+.bars { margin-block-start: 1.5rem; }
+.bars li { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); gap: 1rem; align-items: center; padding-block: .3rem; font-size: .75rem; line-height: 1.34; letter-spacing: .32px; }
+.bars .text { text-align: end; overflow-wrap: anywhere; color: var(--cds-text-secondary); }
+.bars.code .text { font-family: "IBM Plex Mono", Menlo, Consolas, monospace; }
+.bars .track { display: flex; align-items: center; gap: .5rem; border-inline-start: 1px solid #8d8d8d; }
+.bars .bar { height: 16px; min-width: 2px; background: var(--both); }
+.bars.ssh .bar { background: var(--ssh); } .bars.ai .bar { background: var(--ai); }
+.bars .empty { display: block; font-size: .875rem; color: var(--cds-text-secondary); }
+
+.scroll { overflow: auto; max-height: 26rem; }
+.scroll .cds--data-table thead { position: sticky; top: 0; z-index: 1; }
+.cds--data-table td { white-space: nowrap; }
+.cds--data-table .num { text-align: end; } .cds--data-table .num .cds--table-header-label { text-align: end; }
+#feed tr.now td { background: var(--cds-layer-selected-01); }
+#feed .cds--tag { margin: 0; }
+
+.replay { display: grid; grid-template-columns: 1fr 1fr; }
+.replay .cds--data-table-container { align-self: stretch; }
+.replay .cds--data-table tr.now td { background: var(--cds-layer-selected-01); }
+main .terminal { background: #161616; color: #f4f4f4; height: 24rem; overflow-y: auto; }
+.terminal p { font-size: .75rem; letter-spacing: .32px; color: #c6c6c6; margin-block-end: 1rem; }
+.terminal pre { font: .875rem/1.43 "IBM Plex Mono", Menlo, Consolas, monospace; letter-spacing: .32px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.about p { font-size: 1rem; line-height: 1.5; margin-block-start: 1rem; } .about strong { font-weight: 600; }
+.about a { font-size: inherit; }
+#tip { position: fixed; z-index: 9000; pointer-events: none; background: #393939; color: #fff; border-radius: 2px; padding: .5rem 1rem; font-size: .75rem; line-height: 1.5; letter-spacing: .32px; white-space: pre-line; max-width: 18rem; }
+
+@media (max-width: 65.98rem) { .replay { grid-template-columns: minmax(0, 1fr); } .lead { padding-block-start: 6rem; } }
+@media (max-width: 41.98rem) {
+  .numbers { grid-template-columns: 1fr 1fr; } .numbers p { font-size: 2rem; }
+  .bars li { grid-template-columns: minmax(0, 8rem) minmax(0, 1fr); } .legend small { margin: 0; flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .arc { display: none; } }
+#feed td, #feed th { padding-inline: 1rem .25rem; }
+#feed td:last-child { white-space: normal; }
+.replay .cds--data-table-container { overflow-x: auto; }
+@media (max-width: 41.98rem) { .replay .cds--data-table :is(td, th) { padding-inline: 1rem 0; } }

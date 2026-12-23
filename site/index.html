@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://cdn.jsdelivr.net; font-src https://1.www.s81c.com; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://*.s3.us-east-1.amazonaws.com">
+<title>HackTrap: live map of attacks on a fake server and a fake AI</title>
+<meta name="description" content="Two decoy servers on the internet, one Linux server and one AI server. This page shows who attacks them and what they try.">
+<!-- Design: Carbon Design System by IBM, used unchanged. style.css only adds what Carbon has no component for. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@carbon/styles@1.122.0/css/styles.min.css" integrity="sha256-Lc4ZXS06gGHw7AN0O2B0zmg8aoi3rEycpglykc1lWaY=" crossorigin="anonymous">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" integrity="sha256-8glLv2FBs1lyLE/kVOtsSw8OQswQzHr5IfwVj864ZTk=" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" integrity="sha256-Jc0CrkhsxQY+AhWk5M+xXeg3AMh6xIusTVfcaq8+u4k=" crossorigin="anonymous" defer></script>
+<script src="countries.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<!-- data-source: where the numbers come from. data-lon/lat: where the traps stand. -->
+<body class="cds--g10" data-source="data.json" data-lon="-78.2" data-lat="37.4">
+<header class="cds--header cds--g100" aria-label="HackTrap">
+  <a class="cds--skip-to-content" href="#main">Skip to main content</a>
+  <a class="cds--header__name" href="#top">HackTrap</a>
+  <nav class="cds--header__nav" aria-label="Sections">
+    <ul class="cds--header__menu-bar">
+      <li><a class="cds--header__menu-item" href="#map-section">Map</a></li>
+      <li><a class="cds--header__menu-item" href="#replay-section">Sessions</a></li>
+      <li><a class="cds--header__menu-item" href="#compare">Methods used</a></li>
+      <li><a class="cds--header__menu-item" href="#about">About</a></li>
+    </ul>
+  </nav>
+</header>
+
+<div class="lead cds--g100" id="top">
+  <div class="cds--css-grid">
+    <div class="cds--css-grid-column cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-10">
+      <h1>HackTrap</h1>
+      <p>A fake Linux server and a fake AI server, open to the internet. This page shows who attacks them and what they try.</p>
+    </div>
+  </div>
+</div>
+
+<main id="main" class="cds--css-grid">
+  <div class="cds--css-grid-column cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 notices">
+    <div id="test-banner" class="cds--inline-notification cds--inline-notification--warning cds--inline-notification--low-contrast" role="note" hidden>
+      <div class="cds--inline-notification__details"><div class="cds--inline-notification__text-wrapper">
+        <div class="cds--inline-notification__title">Test data</div>
+        <div class="cds--inline-notification__subtitle">Everything on this page is simulated. These are not real attacks.</div>
+      </div></div>
+    </div>
+    <div id="error" class="cds--inline-notification cds--inline-notification--error cds--inline-notification--low-contrast" role="alert" hidden>
+      <div class="cds--inline-notification__details"><div class="cds--inline-notification__text-wrapper">
+        <div class="cds--inline-notification__title">The latest data could not be loaded</div>
+        <div class="cds--inline-notification__subtitle">Trying again in a minute.</div>
+      </div></div>
+    </div>
+    <div class="cds--content-switcher" role="group" aria-label="Show attacks on">
+      <button class="cds--content-switcher-btn cds--content-switcher--selected" data-trap="all" aria-pressed="true"><span class="cds--content-switcher__label">Both traps</span></button>
+      <button class="cds--content-switcher-btn" data-trap="ssh" aria-pressed="false"><span class="cds--content-switcher__label">Linux server</span></button>
+      <button class="cds--content-switcher-btn" data-trap="ai" aria-pressed="false"><span class="cds--content-switcher__label">AI server</span></button>
+    </div>
+  </div>
+
+  <div class="cds--css-grid-column cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 numbers">
+    <div class="cds--tile"><h2>Attacks</h2><p id="n-attacks">–</p></div>
+    <div class="cds--tile"><h2>Attacking IP addresses</h2><p id="n-ips">–</p></div>
+    <div class="cds--tile"><h2>Days online</h2><p id="n-days">–</p></div>
+    <div class="cds--tile"><h2>IP addresses that attacked both</h2><p id="n-both">–</p></div>
+  </div>
+
+  <section id="map-section" class="cds--css-grid-column cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 cds--tile map">
+    <div class="tile-head">
+      <h2>Where the attacks come from</h2>
+      <button id="pause" class="cds--btn cds--btn--ghost cds--btn--sm" aria-pressed="false">Pause</button>
+    </div>
+    <svg id="map" viewBox="0 0 1000 500" role="img" aria-label="World map. Circles show how many attacks came from IP addresses in each country."></svg>
+    <p class="legend" id="map-legend"><span><i class="ssh"></i>Linux server</span><span><i class="ai"></i>AI server</span><small id="updated"></small></p>
+  </section>
+
+  <section class="cds--css-grid-column cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-8 cds--data-table-container">
+    <div class="cds--data-table-header"><h2 class="cds--data-table-header__title">Latest visitors</h2>
+      <p class="cds--data-table-header__description">The moving line on the map belongs to the marked row.</p></div>
+    <div class="scroll"><table id="feed" class="cds--data-table cds--data-table--sm"></table></div>
+  </section>
+
+  <section class="cds--css-grid-column cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-8 cds--tile">
+    <h2>Attacks per day</h2>
+    <svg id="daily" viewBox="0 0 600 340" role="img" aria-label="Attacks per day, also listed in the table below"></svg>
+    <p class="legend"><span><i class="ssh"></i>Linux server</span><span><i class="ai"></i>AI server</span></p>
+    <details><summary>Show as table</summary><div class="scroll"><table id="daily-table" class="cds--data-table cds--data-table--sm"></table></div></details>
+  </section>
+
+  <section id="replay-section" class="cds--css-grid-column cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 replay">
+    <div class="cds--data-table-container">
+      <div class="cds--data-table-header"><h2 class="cds--data-table-header__title">Recorded sessions</h2>
+        <p class="cds--data-table-header__description">Typed at the original speed, pauses cut to 4 seconds. Addresses, links and keys are hidden.</p></div>
+      <table class="cds--data-table cds--data-table--md">
+        <thead><tr><th><div class="cds--table-header-label">Trap</div></th><th><div class="cds--table-header-label">Country</div></th><th><div class="cds--table-header-label">Steps</div></th><th></th></tr></thead>
+        <tbody id="replay-list"></tbody>
+      </table>
+    </div>
+    <div class="cds--tile cds--g100 terminal"><p id="replay-title"></p><pre id="replay-screen"></pre></div>
+  </section>
+
+  <section id="compare" class="cds--css-grid-column cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-8 cds--tile" data-for="ssh">
+    <h2>Most tried passwords</h2>
+    <p class="note">Login attempts on the Linux server</p>
+    <ul id="passwords" class="bars ssh"></ul>
+  </section>
+  <section class="cds--css-grid-column cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-8 cds--tile" data-for="ssh">
+    <h2>Most typed commands</h2>
+    <p class="note">IP addresses that typed the command on the Linux server</p>
+    <ul id="commands" class="bars ssh code"></ul>
+  </section>
+  <section class="cds--css-grid-column cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-8 cds--tile" data-for="ai">
+    <h2>What they want from the AI</h2>
+    <p class="note">Requests to the AI server. Looking around does not count as an attack.</p>
+    <ul id="ai-kinds" class="bars ai"></ul>
+  </section>
+  <section class="cds--css-grid-column cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-8 cds--tile">
+    <h2>Known techniques</h2>
+    <p class="note">Visits matched to MITRE ATT&amp;CK (T) and MITRE ATLAS (AML)</p>
+    <ul id="techniques" class="bars"></ul>
+  </section>
+
+  <section class="cds--css-grid-column cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-8 cds--data-table-container">
+    <div class="cds--data-table-header"><h2 class="cds--data-table-header__title">Same tool, different addresses</h2>
+      <p class="cds--data-table-header__description">These attacks used the same software. That does not prove it was the same person.</p></div>
+    <div class="scroll"><table id="groups" class="cds--data-table cds--data-table--sm"></table></div>
+  </section>
+  <section class="cds--css-grid-column cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-8 cds--data-table-container">
+    <div class="cds--data-table-header"><h2 class="cds--data-table-header__title">Countries</h2>
+      <p class="cds--data-table-header__description">Country of the IP address. Many attackers use hacked or rented computers, so they may sit somewhere else.</p></div>
+    <div class="scroll"><table id="countries" class="cds--data-table cds--data-table--sm"></table></div>
+  </section>
+
+  <section id="about" class="cds--css-grid-column cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-10 about">
+    <h2>About this project</h2>
+    <p>A <strong>scan</strong> is a visitor who connected or looked around. An <strong>attack</strong> is a visitor who tried a password, typed a command, or tried to use, change or break the AI. Unclear cases count as scans.</p>
+    <p>The Linux trap runs <a class="cds--link cds--link--inline" href="https://github.com/cowrie/cowrie">Cowrie</a>. The AI trap gives fixed answers and has no model behind it. Fake Ollama servers were studied before in <a class="cds--link cds--link--inline" href="https://arxiv.org/abs/2609.29757">OllamaDrama (Elzer et al., 2026)</a>.</p>
+    <p>Full IP addresses are never published. <a class="cds--link cds--link--inline" href="https://db-ip.com">IP Geolocation by DB-IP</a>. Map shapes by Natural Earth. Design: <a class="cds--link cds--link--inline" href="https://carbondesignsystem.com">Carbon Design System</a>.</p>
+  </section>
+</main>
+<div id="tip" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,136 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: HackTrap. One server with two traps, one public file for the website, one private backup.
+# Everything in AWS is described here and created in one go (CloudFormation).
+# Do not update a running stack: a newer Ubuntu image would replace the server and its data.
+
+Parameters:
+  Repo:
+    Type: String
+    Description: Public GitHub address of this project, ending in .git
+    AllowedPattern: "https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+\\.git"
+  Size:
+    Type: String
+    Default: t3.micro
+    AllowedValues: [t3.micro, t3.small]
+  Image:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+
+Resources:
+  # --- a network of its own, with nothing else in it
+  Net:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.20.0.0/24
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{Key: Name, Value: hacktrap}]
+  Gateway:
+    Type: AWS::EC2::InternetGateway
+  GatewayLink:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: {VpcId: !Ref Net, InternetGatewayId: !Ref Gateway}
+  Subnet:
+    Type: AWS::EC2::Subnet
+    Properties: {VpcId: !Ref Net, CidrBlock: 10.20.0.0/28, MapPublicIpOnLaunch: true}
+  Routes:
+    Type: AWS::EC2::RouteTable
+    Properties: {VpcId: !Ref Net}
+  RouteOut:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayLink
+    Properties: {RouteTableId: !Ref Routes, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Gateway}
+  RouteLink:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref Subnet, RouteTableId: !Ref Routes}
+
+  # --- outer firewall: two ports in, only web traffic out
+  Firewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Two traps in, only updates and publishing out. No port for admins.
+      VpcId: !Ref Net
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: 0.0.0.0/0, Description: Linux trap}
+        - {IpProtocol: tcp, FromPort: 11434, ToPort: 11434, CidrIp: 0.0.0.0/0, Description: AI trap}
+      SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: Updates and publishing}
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: Ubuntu updates}
+
+  # --- the website reads exactly one file from here
+  Results:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        {BlockPublicAcls: true, IgnorePublicAcls: true, BlockPublicPolicy: false, RestrictPublicBuckets: false}
+      CorsConfiguration:
+        CorsRules: [{AllowedMethods: [GET], AllowedOrigins: ["*"], AllowedHeaders: ["*"], MaxAge: 3600}]
+  ResultsPublic:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Results
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - {Effect: Allow, Principal: "*", Action: "s3:GetObject", Resource: !Sub "${Results.Arn}/data.json"}
+
+  # --- private daily copy of the database, stays when the rest is deleted
+  Backup:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        {BlockPublicAcls: true, IgnorePublicAcls: true, BlockPublicPolicy: true, RestrictPublicBuckets: true}
+
+  # --- what the server itself may do: be managed, write these files, nothing else
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{Effect: Allow, Principal: {Service: ec2.amazonaws.com}, Action: "sts:AssumeRole"}]
+      ManagedPolicyArns: [!Sub "arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore"]
+      Policies:
+        - PolicyName: write-results
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: "s3:PutObject"
+                Resource: [!Sub "${Results.Arn}/data.json", !Sub "${Backup.Arn}/*"]
+  Profile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: {Roles: [!Ref Role]}
+
+  Server:
+    Type: AWS::EC2::Instance
+    DependsOn: [RouteOut, RouteLink]
+    Properties:
+      ImageId: !Ref Image
+      InstanceType: !Ref Size
+      SubnetId: !Ref Subnet
+      SecurityGroupIds: [!Ref Firewall]
+      IamInstanceProfile: !Ref Profile
+      CreditSpecification: {CPUCredits: standard}      # never pay extra for more speed
+      MetadataOptions: {HttpTokens: required, HttpPutResponseHopLimit: 1}
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: {VolumeType: gp3, VolumeSize: 16, Encrypted: true}
+      Tags: [{Key: Name, Value: hacktrap}]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          # First start: fetch this project and set everything up.
+          exec > /var/log/hacktrap-setup.log 2>&1
+          set -eux
+          apt-get -o DPkg::Lock::Timeout=300 update -q
+          apt-get -o DPkg::Lock::Timeout=300 install -yq git
+          git clone --depth 1 "${Repo}" /opt/hacktrap-src
+          RESULTS_BUCKET="${Results}" BACKUP_BUCKET="${Backup}" REGION="${AWS::Region}" /opt/hacktrap-src/server/setup.sh
+
+Outputs:
+  ServerId: {Value: !Ref Server}
+  ServerIp: {Value: !GetAtt Server.PublicIp}
+  DataUrl:  {Value: !Sub "https://${Results.RegionalDomainName}/data.json"}
+  BackupBucket: {Value: !Ref Backup}
